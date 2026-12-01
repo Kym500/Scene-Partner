@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Scene Partner</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Scene Partner">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#17171a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, focused, backstage-practical — a tool you use with sides in hand
+   IDEA: a clapperboard slate on top of a printed page of sides
+   PICTURE: the script page itself, current line lit, your lines marked like a highlighter
+   COLOUR and TYPE: paper white + ink, slate stripes, one tally-light red; Courier Prime for script, Archivo for UI
+   LAYOUT: one column, tabs Script / Cast / Run, sticky cue bar at the bottom while running */
+:root{color-scheme:light dark;--bg:light-dark(#eeede9,#111113);--paper:light-dark(#ffffff,#1b1b1f);--ink:light-dark(#17171a,#ecebe7);--mut:light-dark(#66656b,#a3a2a8);--line:light-dark(#dddcd6,#2e2e34);--red:#e2332a;--hl:light-dark(#fff2a8,#4a4120);--cur:light-dark(#fde9e7,#3a1e1c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip;padding-bottom:120px}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.slate{background:#17171a;color:#f4f3ef}
+.stripes{height:22px;background:repeating-linear-gradient(-55deg,#f4f3ef 0 22px,#17171a 22px 44px)}
+.slate{padding-top:env(safe-area-inset-top)}
+.slate .in{max-width:760px;margin:auto;padding:22px max(5vw,16px) 20px;display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{margin:0;font-size:clamp(32px,8vw,46px);line-height:1.05;font-weight:800;letter-spacing:-.02em}
+.sub{margin:4px 0 0;color:#bdbcb6}
+.tally{display:flex;align-items:center;gap:8px;color:#bdbcb6;font-size:14px}
+.dot{width:12px;height:12px;border-radius:50%;background:#55545a}
+.dot.on{background:var(--red);box-shadow:0 0 12px var(--red)}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .in{max-width:760px;margin:auto;padding:10px max(5vw,16px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+nav button{min-height:44px;border:0;border-radius:10px;background:transparent;font-weight:700;color:var(--mut)}
+nav button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+main{max-width:760px;margin:auto;padding:20px max(5vw,16px)}
+section[hidden]{display:none}
+h2{font-size:22px;margin:0 0 6px;line-height:1.2}
+.hint{color:var(--mut);font-size:14px;margin:0 0 14px}
+.paper{background:var(--paper);border:1px solid var(--line);border-radius:6px;box-shadow:0 1px 0 var(--line),0 10px 30px -18px #0005}
+textarea{width:100%;min-height:52vh;padding:18px;border:0;background:transparent;font:15px/1.5 "Courier Prime",ui-monospace,monospace;resize:vertical}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--paper);font-weight:700}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff}
+.btn.ink{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.btn:disabled{opacity:.4;cursor:default}
+.field{display:grid;gap:6px;margin:0 0 16px}
+.field label,.lab{font-weight:700;font-size:15px}
+select{min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--paper);font-size:16px;width:100%}
+input[type=range]{width:100%;accent-color:var(--red);min-height:32px}
+.card{padding:14px 16px;margin-bottom:10px}
+.card h3{margin:0 0 8px;font:700 17px "Courier Prime",monospace;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.small{font-size:13px;color:var(--mut)}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.seg.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.seg button{min-height:48px;border:1px solid var(--line);border-radius:10px;background:var(--paper);font-weight:700;font-size:15px;line-height:1.15;padding:4px}
+.seg button[aria-pressed=true]{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red);color:var(--red)}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px}
+.chk input{width:22px;height:22px;accent-color:var(--red)}
+.sides{padding:20px 18px;font:15px/1.5 "Courier Prime",monospace;max-height:62vh;overflow:auto;margin-top:14px}
+.ln{padding:8px 10px;border-radius:6px;margin:2px 0;cursor:pointer;border-left:4px solid transparent}
+.ln .who{display:block;font-weight:700;margin-left:30%;font-size:14px}
+.ln .tx{display:block;margin:0 10%}
+.ln.act .tx{margin:0;font-style:normal;color:var(--mut)}
+.ln.me{background:var(--hl)}
+.ln.me.hid:not(.cur) .tx{filter:blur(5px)}
+.ln.cur{background:var(--cur);border-left-color:var(--red)}
+.ln.me.cur{background:var(--hl)}
+@media(max-width:520px){.ln .who{margin-left:18%}.ln .tx{margin:0 2%}}
+.ctrl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;margin-top:14px}
+.ctrl .btn{padding:0 14px}
+#cue{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#17171a;color:#f4f3ef;padding:14px max(5vw,16px) calc(14px + env(safe-area-inset-bottom));display:none;border-top:4px solid var(--red)}
+#cue.on{display:block}
+#cue .in{max-width:760px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
+#cue b{color:var(--red);font-size:13px;display:block}
+#cueTx{font:16px/1.4 "Courier Prime",monospace}
+#cue .btn{min-height:56px;min-width:110px;font-size:18px}
+#tape{position:fixed;inset:0;z-index:30;background:#0d0d0f;color:#f4f3ef;display:none;flex-direction:column;padding:calc(16px + env(safe-area-inset-top)) max(6vw,18px) calc(16px + env(safe-area-inset-bottom))}
+#tape.on{display:flex}
+#tape .top{display:flex;justify-content:space-between;align-items:center;color:#bdbcb6;font-size:14px}
+#tape .mid{flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px;max-width:760px;margin:auto;width:100%}
+#tWho{font:700 15px Archivo;color:#bdbcb6}
+#tWho.me{color:var(--red)}
+#tTx{font:clamp(22px,5.5vw,36px)/1.3 "Courier Prime",monospace}
+#tNext{color:#77767c;font:15px/1.4 "Courier Prime",monospace}
+#tCount{font:800 clamp(80px,30vw,180px)/1 Archivo;text-align:center}
+#tape .bot{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;max-width:760px;margin:0 auto;width:100%}
+#tape .btn{min-height:64px;background:#26262b;border-color:#3a3a40;color:#f4f3ef;font-size:18px}
+#tape .btn.pri{background:var(--red);border-color:var(--red)}
+#cam{position:absolute;top:calc(48px + env(safe-area-inset-top));right:max(4vw,14px);width:min(34vw,230px);aspect-ratio:3/4;object-fit:cover;border-radius:16px;transform:scaleX(-1);border:2px solid #3a3a40;background:#000;z-index:2}
+#cam[hidden]{display:none}
+#take{position:fixed;inset:0;z-index:40;background:#0d0d0fee;display:none;align-items:center;justify-content:center;padding:16px}
+#take.on{display:flex}
+#take .tk{background:var(--paper);border-radius:14px;padding:18px;width:min(560px,100%);max-height:100%;overflow:auto}
+#takeVid{width:100%;max-height:60vh;border-radius:10px;background:#000;transform:scaleX(-1)}
+.note{margin-top:18px;padding:14px 16px;border-radius:10px;border:1px dashed var(--line);font-size:14px;color:var(--mut)}
+.note b{color:var(--ink)}
+.empty{color:var(--mut);padding:20px 0}
+@media(prefers-reduced-motion:no-preference){.ln{transition:background .25s}.dot.on{animation:bl 1.4s infinite}@keyframes bl{50%{opacity:.35}}}
+</style>
+</head>
+<body>
+<header class="slate">
+  <div class="stripes" aria-hidden="true"></div>
+  <div class="in">
+    <div><h1>Scene Partner</h1><p class="sub">A reader for the other parts. Self-tapes and line runs.</p></div>
+    <div class="tally"><span class="dot" id="dot"></span><span id="status">Ready</span></div>
+  </div>
+</header>
+<nav><div class="in" role="tablist">
+  <button role="tab" id="t-script" aria-selected="true">1 · Script</button>
+  <button role="tab" id="t-cast" aria-selected="false">2 · Cast &amp; voices</button>
+  <button role="tab" id="t-run" aria-selected="false">3 · Run</button>
+</div></nav>
+<main>
+<section id="p-script">
+  <h2>Your sides</h2>
+  <p class="hint">Import a PDF of your sides, or paste the scene. Works with screenplay format (name in caps, dialogue below) or <b>NAME: line</b>. From a photo of printed sides, use iPhone Live Text to copy the text, then paste. The sample is just to try it.</p>
+  <div class="row" style="margin:0 0 12px">
+    <label class="btn ink" for="pdf" style="display:inline-flex;align-items:center">Import PDF or .txt</label>
+    <input type="file" id="pdf" accept="application/pdf,.pdf,text/plain,.txt" hidden>
+    <span class="small" id="pdfMsg"></span>
+  </div>
+  <div class="paper"><textarea id="src" spellcheck="false" aria-label="Script text"></textarea></div>
+  <div class="row">
+    <button class="btn pri" id="goCast">Find characters →</button>
+    <button class="btn" id="sample">Load sample</button>
+    <button class="btn" id="clear">Clear</button>
+    <span class="small" id="found"></span>
+  </div>
+</section>
+
+<section id="p-cast" hidden>
+  <h2>Who are you playing?</h2>
+  <div class="field"><select id="me" aria-label="Your role"></select></div>
+  <div class="paper card">
+    <span class="lab">Realistic voices (ElevenLabs)</span>
+    <p class="hint" style="margin:4px 0 8px">Paste your ElevenLabs API key once. It's saved only on this phone and only sent to ElevenLabs.</p>
+    <div class="row" style="margin:0"><input type="password" id="elKey" placeholder="Paste your API key" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="ElevenLabs API key" style="flex:1 1 180px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);font-size:16px"><button class="btn ink" id="elSave">Save key</button></div>
+    <p class="small" id="elStat" style="margin:8px 0 0"></p>
+    <button class="btn" id="elDel" style="margin-top:8px" hidden>Remove key</button>
+  </div>
+  <div class="field" id="engWrap" hidden style="margin-top:14px">
+    <span class="lab">Voice type</span>
+    <div class="seg two" id="eng"><button data-v="eleven">Realistic</button><button data-v="device">Built-in (offline)</button></div>
+  </div>
+  <span class="lab">Reader voices</span>
+  <p class="hint">Give each scene partner a different voice. Tap Hear to preview their first line. Built-in voices: ★ marks the better ones. On iPhone you can download more natural ones in Settings → Accessibility → Spoken Content → Voices → English (pick an Enhanced or Premium voice).</p>
+  <div id="cast"></div>
+  <div class="paper card">
+    <label class="chk"><input type="checkbox" id="narr"> Read stage directions out loud (narrator)</label>
+  </div>
+  <div class="field"><label for="rate">Reader speed: <span id="rateV"></span></label><input type="range" id="rate" min="0.7" max="1.4" step="0.05"></div>
+  <div class="field"><label for="gap">Pause before the reader answers: <span id="gapV"></span></label><input type="range" id="gap" min="0" max="2500" step="100"></div>
+  <span class="lab">When it's your line</span>
+  <div class="seg" id="adv" style="margin:8px 0 6px"><button data-v="listen">Listen for me<br><span class="small">answers on cue</span></button><button data-v="tap">Wait for my tap</button><button data-v="auto">Auto timing<br><span class="small">by line length</span></button></div>
+  <p class="hint">Listen needs the microphone, so it only works with the page opened in Safari or Chrome. Anywhere else the reader falls back to waiting for your tap. Tap, Space, Enter or a Bluetooth page-turner always count as "done".</p>
+  <div class="paper card"><label class="chk"><input type="checkbox" id="hide"> Learning mode: blur my lines (tap one to peek)</label></div>
+  <div class="paper card"><label class="chk"><input type="checkbox" id="recOn"> Self Tape: film me with the front camera</label></div>
+  <div class="row"><button class="btn pri" id="goRun">Ready to run →</button></div>
+</section>
+
+<section id="p-run" hidden>
+  <div class="seg" id="mode">
+    <button data-v="table">Table read<br><span class="small">hear every part</span></button>
+    <button data-v="run">Run it<br><span class="small">you say yours</span></button>
+    <button data-v="tape">Self Tape<br><span class="small">camera + countdown</span></button>
+  </div>
+  <div class="ctrl">
+    <button class="btn" id="prev" aria-label="Previous line">◀</button>
+    <button class="btn pri" id="play">Start scene</button>
+    <button class="btn" id="next" aria-label="Next line">▶</button>
+  </div>
+  <div class="paper sides" id="sides"></div>
+  <p class="small">Tap any line to start from there.</p>
+  <p class="small" id="runMsg" style="color:var(--red)"></p>
+  <div class="note"><b>Tips:</b> open this page in Safari, then tap Share → Add to Home Screen so it opens like an app. Allow the camera and microphone when asked. Realistic voices are prepared before each run and saved on this phone, so running the same scene again is instant and free.</div>
+</section>
+</main>
+
+<div id="cue" role="status"><div class="in">
+  <div><b id="cueLab">YOUR LINE</b><div id="cueTx"></div><div class="small" id="heard" style="color:#9a99a0"></div></div>
+  <button class="btn pri" id="done">Done ▸</button>
+</div></div>
+
+<div id="tape" aria-live="polite">
+  <video id="cam" muted playsinline autoplay hidden></video>
+  <div class="top"><span><span class="dot on" style="display:inline-block;vertical-align:-1px"></span> <span id="tState">Reader rolling</span></span><span id="tPos"></span></div>
+  <div class="mid">
+    <div id="tCount"></div>
+    <div id="tWho"></div>
+    <div id="tTx"></div>
+    <div id="tNext"></div>
+  </div>
+  <div class="bot"><button class="btn" id="tStop">Stop</button><button class="btn pri" id="tDone">Done ▸</button></div>
+</div>
+
+<div id="take">
+  <div class="tk">
+    <h2>Your take</h2>
+    <video id="takeVid" controls playsinline></video>
+    <div class="row"><button class="btn pri" id="tkSave">Save video</button><button class="btn" id="tkAgain">Another take</button><button class="btn" id="tkClose">Close</button></div>
+    <p class="small" id="tkMsg">On iPhone, Save opens the share sheet. Choose Save Video to put it in Photos.</p>
+  </div>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const SAMPLE=`INT. KITCHEN - NIGHT
+
+Rain against the window. MAYA sits at the table with an unopened letter. DEV comes in, shaking off his jacket.
+
+DEV
+You're still up.
+
+MAYA
+I couldn't sleep. It came today.
+
+DEV
+(sitting down)
+The letter? From the school?
+
+MAYA
+I haven't opened it. If I open it, it's real.
+
+DEV
+It's already real, May. Opening it just means you get to know.
+
+MAYA
+What if it's a no?
+
+DEV
+Then it's a no, and you're still the person who wrote the best audition piece I've ever seen.
+
+She slides the envelope across the table to him.
+
+MAYA
+You open it.
+
+DEV
+Nope. This one's yours.`;
+const CV=[['buttery','Buttery · warm'],['airy','Airy · soft'],['glassy','Glassy · bright'],['rounded','Rounded · full']];
+const KEY='scenePartner.v1';
+let S={script:SAMPLE,me:'MAYA',cast:{},narr:false,narrC:{cv:'rounded',dv:'',pitch:1},rate:1,gap:400,adv:'listen',hide:false,rec:true,engine:'device',mode:'run'};
+try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d)S=Object.assign(S,d)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let lines=[],chars=[],tts=null,dv=[],idx=0,runId=0,running=false,waiting=null,timer=null,peek=false;
+
+const norm=n=>n.replace(/\(.*?\)/g,'').replace(/\s+/g,' ').trim().toUpperCase();
+const isCue=L=>L.length<=40&&/[A-Z]{2}/.test(L)&&/^[A-Z][A-Z0-9 .'’\-]*(\s*\([^)]*\))?$/.test(L)&&!/^(INT|EXT|FADE|CUT|THE END)\b/.test(L);
+function parse(t){
+  const raw=t.replace(/\r/g,'').split('\n'),out=[];let cur=null;
+  for(let i=0;i<raw.length;i++){
+    const L=raw[i].trim();
+    if(!L){cur=null;continue}
+    const m=L.match(/^([A-Za-z][A-Za-z0-9 .'’\-]{0,28}?)\s*(\([^)]*\))?\s*:\s*(.+)$/);
+    if(m&&!/^(INT|EXT)\b/i.test(m[1])){out.push({who:norm(m[1]),text:m[3]});cur=null;continue}
+    if(isCue(L)&&raw[i+1]&&raw[i+1].trim()){cur=norm(L);out.push({who:cur,text:''});continue}
+    if(cur){const last=out[out.length-1];last.text=(last.text+' '+L).trim();continue}
+    out.push({who:'',text:L});
+  }
+  return out.filter(l=>l.text).map(l=>({...l,say:l.text.replace(/\([^)]*\)/g,' ').replace(/\s+/g,' ').trim()}));
+}
+function build(){
+  if(typeof assignEl==='function')setTimeout(assignEl,0);
+  lines=parse(S.script);chars=[...new Set(lines.filter(l=>l.who).map(l=>l.who))];
+  if(!chars.includes(S.me))S.me=chars[0]||'';
+  chars.forEach((c,k)=>{if(!S.cast[c])S.cast[c]={cv:CV[k%4][0],dv:'',pitch:[1,.85,1.15,.95][k%4]}});
+  assignDevice();
+  $('#found').textContent=chars.length?`${chars.length} characters · ${lines.length} lines`:'';
+  if(idx>=lines.length)idx=0;
+}
+function assignDevice(){
+  if(!dv.length)return;
+  const used=new Set();
+  [...chars,'_n'].forEach((c,k)=>{const o=c==='_n'?S.narrC:S.cast[c];if(!o)return;
+    if(!o.dv||!dv.some(v=>v.name===o.dv)){const v=dv.find(v=>!used.has(v.name))||dv[k%dv.length];o.dv=v.name}
+    used.add(o.dv)});
+}
+function loadVoices(){
+  if(!('speechSynthesis' in window))return;
+  const all=speechSynthesis.getVoices();
+  let en=all.filter(v=>/^en/i.test(v.lang));
+  dv=(en.length?en:all).filter(v=>!/Bad News|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Albert|Bahh/i.test(v.name))
+    .sort((a,b)=>(/Premium|Enhanced/i.test(b.name)-/Premium|Enhanced/i.test(a.name))||a.name.localeCompare(b.name));
+  assignDevice();if(!$('#p-cast').hidden)renderCast();
+}
+if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
+
+const REG={US:'American',GB:'British',AU:'Australian',IE:'Irish',IN:'Indian',ZA:'South African',NZ:'New Zealand',CA:'Canadian',SC:'Scottish'};
+const W='Samantha Karen Moira Tessa Fiona Martha Nicky Catherine Ava Allison Susan Zoe Joelle Noelle Serena Kate Victoria Female'.split(' ');
+const M='Alex Daniel Rishi Fred Arthur Aaron Gordon Tom Evan Nathan Lee Oliver Male'.split(' ');
+function vLabel(v){
+  const n=v.name.replace(/\s*\((Enhanced|Premium)\)/i,'').replace(/^Google\s*/,''),f=n.split(/[\s(]/)[0];
+  const r=REG[(v.lang.split(/[-_]/)[1]||'').toUpperCase()]||v.lang;
+  const g=W.some(w=>n.includes(w))?'woman':M.some(w=>n.includes(w))?'man':'voice';
+  return `${/Premium|Enhanced/i.test(v.name)?'★ ':''}${n} · ${r} ${g}`;
+}
+function voiceSel(o,id){
+  if(useEl())return `<select id="${id}">${EL.voices.map(v=>`<option value="${esc(v.id)}"${o.el===v.id?' selected':''}>${esc(v.name)}${v.detail?' — '+esc(v.detail):''}</option>`).join('')}</select>`;
+  if(!dv.length)return `<p class="small">No device voices found on this browser.</p>`;
+  return `<select id="${id}">${dv.map(v=>`<option value="${esc(v.name)}"${o.dv===v.name?' selected':''}>${esc(vLabel(v))}</option>`).join('')}</select>`;
+}
+function renderCast(){
+  $('#me').innerHTML=chars.map(c=>`<option${c===S.me?' selected':''}>${esc(c)}</option>`).join('')||'<option>No characters found</option>';
+  $('#engWrap').hidden=!EL.voices.length;$('#elDel').hidden=!EL.key;
+  $('#eng').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.engine));
+  const others=chars.filter(c=>c!==S.me);
+  const dev=!useEl();
+  $('#cast').innerHTML=others.length?others.map((c,i)=>{const o=S.cast[c];return `<div class="paper card"><h3>${esc(c)}<button class="btn" data-hear="${i}">Hear</button></h3>
+    <div class="grid2" style="grid-template-columns:minmax(0,1fr)">${voiceSel(o,'v'+i)}</div>
+    ${dev?`<label class="small" for="p${i}">Pitch</label><input type="range" id="p${i}" min="0.6" max="1.5" step="0.05" value="${o.pitch}">`:''}</div>`}).join(''):'<p class="empty">No other characters yet. Add your sides in step 1.</p>';
+  others.forEach((c,i)=>{const o=S.cast[c];
+    const s=$('#v'+i);if(s)s.onchange=()=>{if(dev)o.dv=s.value;else o.el=s.value;save()};
+    const p=$('#p'+i);if(p)p.oninput=()=>{o.pitch=+p.value;save()};
+    $(`[data-hear="${i}"]`).onclick=()=>{audioCtx();stopSpeech();const l=lines.find(l=>l.who===c);speak(l?l.say.slice(0,160):`Hi, I'm reading ${c}.`,o)}});
+  $('#narr').checked=S.narr;$('#hide').checked=S.hide;$('#recOn').checked=S.rec;
+  $('#rate').value=S.rate;$('#rateV').textContent=(+S.rate).toFixed(2)+'×';
+  $('#gap').value=S.gap;$('#gapV').textContent=(S.gap/1000).toFixed(1)+' s';
+  $('#adv').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.adv));
+}
+function renderSides(){
+  $('#mode').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.mode));
+  $('#sides').innerHTML=lines.length?lines.map((l,i)=>l.who?`<div class="ln${l.who===S.me?' me':''}${S.hide?' hid':''}${i===idx?' cur':''}" data-i="${i}"><span class="who">${esc(l.who)}</span><span class="tx">${esc(l.text)}</span></div>`:`<div class="ln act${i===idx?' cur':''}" data-i="${i}"><span class="tx">${esc(l.text)}</span></div>`).join(''):'<p class="empty">No script yet. Paste your sides in step 1.</p>';
+}
+function mark(i){
+  document.querySelectorAll('.ln.cur').forEach(e=>e.classList.remove('cur'));
+  const e=document.querySelector(`.ln[data-i="${i}"]`);
+  if(e){e.classList.add('cur');e.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
+  const l=lines[i];if(!l)return;
+  $('#tPos').textContent=`${i+1} / ${lines.length}`;
+  $('#tCount').textContent='';
+  const me=l.who===S.me;
+  $('#tWho').textContent=l.who?(me?'YOU · '+l.who:l.who):'';$('#tWho').className=me?'me':'';
+  $('#tTx').textContent=me&&S.hide&&!peek?firstWords(l.text):l.text;
+  const n=lines.slice(i+1).find(x=>x.who);$('#tNext').textContent=n?`Next: ${n.who}`:'End of scene';
+}
+const firstWords=t=>t.split(' ').slice(0,2).join(' ')+' …';
+
+function speak(text,o){
+  o=o||{};
+  if(useEl()&&o.el)return elBuffer(text,o.el).then(playBuf).catch(e=>{$('#runMsg').textContent=(e&&e.message||'Realistic voice failed.')+' Using the built-in voice for that line.';return deviceSpeak(text,o)});
+  return deviceSpeak(text,o);
+}
+function deviceSpeak(text,o){
+  if(!('speechSynthesis' in window))return sleep(text.split(' ').length*380);
+  return new Promise(res=>{
+    const u=new SpeechSynthesisUtterance(text),v=dv.find(v=>v.name===o.dv);
+    if(v){u.voice=v;u.lang=v.lang}
+    u.rate=+S.rate;u.pitch=o.pitch||1;
+    let t;const end=()=>{clearTimeout(t);res()};u.onend=u.onerror=end;
+    speechSynthesis.speak(u);
+    t=setTimeout(end,4000+text.split(' ').length*700/S.rate);
+  });
+}
+function stopSpeech(){if(curSrc){const c=curSrc;curSrc=null;try{c.stop()}catch(e){}}try{speechSynthesis.cancel()}catch(e){}}
+function unlock(){if('speechSynthesis' in window){try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}}}
+
+
+// ---- Realistic voices (ElevenLabs) ----
+const EL={key:'',voices:[],mem:new Map(),bufs:new Map()};
+try{EL.key=localStorage.getItem('sp.elkey')||''}catch(e){}
+let actx=null,curSrc=null;
+function audioCtx(){
+  if(!actx){const C=window.AudioContext||window.webkitAudioContext;if(C)actx=new C()}
+  if(actx&&actx.state!=='running')actx.resume().catch(()=>{});
+  return actx;
+}
+const useEl=()=>S.engine==='eleven'&&!!EL.key&&EL.voices.length>0;
+const elStat=t=>{$('#elStat').textContent=t};
+async function elLoad(){
+  if(!EL.key){EL.voices=[];elStat('No key yet. The reader uses your phone’s built-in voices.');if(!$('#p-cast').hidden)renderCast();return}
+  elStat('Checking your key…');
+  try{
+    const r=await fetch('https://api.elevenlabs.io/v1/voices',{headers:{'xi-api-key':EL.key}});
+    if(!r.ok)throw new Error(r.status===401?'ElevenLabs didn’t accept that key. Make sure it has Text to Speech and Voices (read) access.':'ElevenLabs error '+r.status+'.');
+    const j=await r.json();
+    EL.voices=(j.voices||[]).map(v=>({id:String(v.voice_id),name:String(v.name),
+      detail:Object.values(v.labels||{}).filter(x=>typeof x==='string'&&x).join(' · ').replace(/_/g,' ')}))
+      .sort((a,b)=>a.name.localeCompare(b.name));
+    if(!S.engineSet)S.engine='eleven';
+    assignEl();save();
+    elStat(EL.voices.length?`✓ ${EL.voices.length} realistic voices ready.`:'Key works, but your account has no voices yet. Add some from the ElevenLabs Voice Library.');
+  }catch(e){
+    EL.voices=[];
+    elStat(e instanceof TypeError?'Couldn’t reach ElevenLabs. Check your connection and try again.':e.message);
+  }
+  if(!$('#p-cast').hidden)renderCast();
+}
+function assignEl(){
+  if(!EL.voices.length)return;
+  const used=new Set(chars.map(c=>S.cast[c]&&S.cast[c].el).filter(Boolean));
+  chars.forEach((c,k)=>{const o=S.cast[c];if(!o)return;
+    if(!o.el||!EL.voices.some(v=>v.id===o.el)){const v=EL.voices.find(v=>!used.has(v.id))||EL.voices[k%EL.voices.length];o.el=v.id;used.add(v.id)}});
+}
+async function hashKey(s){
+  try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+  catch(e){let h=0;for(const ch of s)h=(h*31+ch.charCodeAt(0))|0;return 'h'+h+'-'+s.length}
+}
+let dbp=null;
+function db(){if(!dbp)dbp=new Promise(res=>{try{const r=indexedDB.open('scenePartner',1);r.onupgradeneeded=()=>r.result.createObjectStore('lines');r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}});return dbp}
+async function idbGet(k){const d=await db();if(!d)return null;return new Promise(res=>{try{const q=d.transaction('lines').objectStore('lines').get(k);q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)}catch(e){res(null)}})}
+async function idbPut(k,v){const d=await db();if(!d)return;try{d.transaction('lines','readwrite').objectStore('lines').put(v,k)}catch(e){}}
+async function elBytes(text,voice){
+  const k=await hashKey(voice+'|'+text);
+  if(EL.mem.has(k))return EL.mem.get(k);
+  let ab=await idbGet(k);
+  if(!ab){
+    const r=await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voice)}?output_format=mp3_44100_128`,{method:'POST',
+      headers:{'xi-api-key':EL.key,'Content-Type':'application/json','Accept':'audio/mpeg'},
+      body:JSON.stringify({text,model_id:'eleven_multilingual_v2',voice_settings:{stability:0.4,similarity_boost:0.75}})});
+    if(!r.ok){let m='';try{const j=await r.json();m=(j.detail&&(j.detail.message||j.detail))||''}catch(e){}
+      throw new Error(r.status===401?'ElevenLabs didn’t accept the key.':(typeof m==='string'&&m?m:'ElevenLabs error '+r.status+'.'))}
+    ab=await r.arrayBuffer();idbPut(k,ab);
+  }
+  EL.mem.set(k,ab);return ab;
+}
+async function elBuffer(text,voice){
+  const k=voice+'|'+text;
+  if(EL.bufs.has(k))return EL.bufs.get(k);
+  const ab=await elBytes(text,voice),ctx=audioCtx();
+  if(!ctx)throw new Error('This browser can’t play realistic voices.');
+  const buf=await new Promise((res,rej)=>ctx.decodeAudioData(ab.slice(0),res,rej));
+  EL.bufs.set(k,buf);return buf;
+}
+function playBuf(buf){
+  return new Promise(res=>{
+    const ctx=audioCtx(),s=ctx.createBufferSource();let done=false;
+    const end=()=>{if(done)return;done=true;if(curSrc===s)curSrc=null;res()};
+    s.buffer=buf;s.playbackRate.value=+S.rate;s.connect(ctx.destination);s.onended=end;curSrc=s;
+    try{s.start()}catch(e){end()}
+    setTimeout(end,buf.duration*1000/S.rate+1500);
+  });
+}
+async function prepareEl(id){
+  if(!useEl())return;
+  const need=lines.filter(l=>l.who&&(l.who!==S.me||S.mode==='table')&&S.cast[l.who]&&S.cast[l.who].el);
+  let n=0;
+  for(const l of need){
+    if(id!==runId)return;
+    n++;setStatus(`Preparing voices ${n}/${need.length}`,false);
+    try{await elBuffer(l.say,S.cast[l.who].el)}
+    catch(e){$('#runMsg').textContent=(e&&e.message||'Realistic voices failed.')+' Using built-in voices where needed.';break}
+  }
+}
+
+function setStatus(t,on){$('#status').textContent=t;$('#dot').classList.toggle('on',!!on);$('#play').textContent=running?'Stop':(idx>0?'Resume':'Start scene')}
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null,micBlocked=false,quiet=null;
+const words=t=>t.toLowerCase().replace(/[’]/g,"'").replace(/[^a-z0-9' ]/g,' ').split(/\s+/).filter(Boolean);
+function listenFor(l){
+  if(!SR||micBlocked)return false;
+  try{rec=new SR()}catch(e){return false}
+  const r=rec,target=words(l.say);
+  r.lang='en-US';r.continuous=true;r.interimResults=true;
+  r.onresult=e=>{
+    const heard=[...e.results].map(x=>x[0].transcript).join(' '),h=words(heard),hs=new Set(h);
+    const cov=target.filter(w=>hs.has(w)).length/Math.max(1,target.length);
+    const tail=target.slice(-2).every(w=>h.slice(-6).includes(w));
+    $('#heard').textContent=heard;
+    clearTimeout(quiet);
+    quiet=setTimeout(()=>{if(cov>=.5||tail)advance()},cov>=.7||tail?650:2200);
+  };
+  r.onerror=e=>{if(/not-allowed|service-not-allowed|audio-capture/.test(e.error)){micBlocked=true;$('#cueLab').textContent='YOUR LINE · mic unavailable, tap Done'}};
+  r.onend=()=>{if(rec===r&&waiting&&!micBlocked){try{r.start()}catch(e){}}};
+  try{r.start()}catch(e){rec=null;return false}
+  return true;
+}
+function stopListen(){clearTimeout(quiet);if(rec){const r=rec;rec=null;try{r.stop()}catch(e){}}}
+function yourTurn(l){
+  return new Promise(res=>{
+    waiting=res;peek=false;$('#heard').textContent='';
+    $('#cueTx').textContent=S.hide?firstWords(l.text):l.text;
+    const listening=S.adv==='listen'&&listenFor(l);
+    $('#cueLab').textContent=listening?'YOUR LINE · listening…':'YOUR LINE';
+    $('#tState').textContent=listening?'Listening for your line':(recording()?'Recording':'Reader rolling');
+    if(S.mode!=='tape')$('#cue').classList.add('on');
+    setStatus('Your line',true);
+    if(S.adv==='auto')timer=setTimeout(advance,Math.max(1400,l.say.split(' ').length*430/S.rate+700));
+  });
+}
+function advance(){if(!waiting)return;stopListen();const w=waiting;waiting=null;clearTimeout(timer);$('#cue').classList.remove('on');$('#tState').textContent=recording()?'Recording':'Reader rolling';w()}
+
+let stream=null,mr=null,chunks=[],takeBlob=null,takeUrl='';
+const recording=()=>!!(mr&&mr.state==='recording');
+async function camOn(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder)throw new Error('none');
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1920},height:{ideal:1080}},audio:{echoCancellation:false,noiseSuppression:false}});
+  const v=$('#cam');v.srcObject=stream;v.hidden=false;try{await v.play()}catch(e){}
+}
+function recStart(){
+  const t=['video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(x=>MediaRecorder.isTypeSupported(x));
+  mr=new MediaRecorder(stream,t?{mimeType:t}:undefined);chunks=[];
+  mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  mr.onstop=()=>{if(chunks.length)showTake(new Blob(chunks,{type:(mr&&mr.mimeType)||t||'video/mp4'}))};
+  mr.start(1000);$('#tState').textContent='Recording';
+}
+function camOff(){
+  if(mr&&mr.state!=='inactive')mr.stop();
+  if(stream)stream.getTracks().forEach(t=>t.stop());
+  stream=null;const v=$('#cam');v.srcObject=null;v.hidden=true;
+}
+function showTake(b){
+  takeBlob=b;if(takeUrl)URL.revokeObjectURL(takeUrl);takeUrl=URL.createObjectURL(b);
+  $('#takeVid').src=takeUrl;$('#take').classList.add('on');
+}
+async function saveTake(){
+  if(!takeBlob)return;
+  const ext=/mp4/.test(takeBlob.type)?'mp4':'webm',d=new Date();
+  const name=`self-tape-${d.getMonth()+1}-${d.getDate()}-${d.getHours()}${String(d.getMinutes()).padStart(2,'0')}.${ext}`;
+  const f=new File([takeBlob],name,{type:takeBlob.type});
+  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e&&e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=takeUrl;a.download=name;document.body.appendChild(a);a.click();a.remove();
+  $('#tkMsg').textContent='If nothing downloaded, press and hold the video to save it.';
+}
+async function start(){
+  if(!lines.length)return;
+  audioCtx();unlock();const id=++runId;running=true;$('#runMsg').textContent='';
+  await prepareEl(id);if(id!==runId)return;
+  setStatus('Rolling',true);
+  if(S.mode==='tape'){
+    $('#tape').classList.add('on');$('#tDone').disabled=false;$('#tWho').textContent='';$('#tTx').textContent='';$('#tState').textContent='Getting ready';
+    let cam=false;
+    if(S.rec){$('#tNext').textContent='Starting camera…';try{await camOn();cam=true}catch(e){$('#tNext').textContent='Camera not available here, so the reader runs without recording. Open this page in Safari to film.'}}
+    else $('#tNext').textContent='Start your camera';
+    if(id!==runId){camOff();return}
+    if(cam)$('#tNext').textContent='Find your frame. Eyes just off the lens.';
+    for(const n of [3,2,1]){$('#tCount').textContent=n;await sleep(1000);if(id!==runId)return}
+    $('#tCount').textContent='';
+    if(cam)recStart();else $('#tState').textContent='Reader rolling';
+  }
+  while(idx<lines.length){
+    const l=lines[idx];mark(idx);
+    if(!l.who){if(S.narr&&S.mode!=='tape')await speak(l.say,S.narrC);else if(S.mode==='tape')await sleep(0);else await sleep(150)}
+    else if(l.who===S.me&&S.mode!=='table')await yourTurn(l);
+    else{setStatus('Reader: '+l.who,true);await sleep(+S.gap);if(id!==runId)return;await speak(l.say,S.cast[l.who])}
+    if(id!==runId)return;
+    idx++;
+  }
+  running=false;idx=0;setStatus('Scene end',false);
+  if(S.mode==='tape'){$('#tCount').textContent='';$('#tWho').textContent='';$('#tTx').textContent='Cut. Nice work.';$('#tNext').textContent=recording()?'Hold for a beat…':'Tap Stop to go back';$('#tDone').disabled=true;
+    if(recording()){await sleep(1500);if(id===runId)stop()}}
+}
+function stop(){runId++;running=false;stopSpeech();stopListen();camOff();if(waiting){const w=waiting;waiting=null;clearTimeout(timer);w()}$('#cue').classList.remove('on');$('#tape').classList.remove('on');$('#tDone').disabled=false;setStatus('Stopped',false)}
+
+function tab(n){['script','cast','run'].forEach(k=>{$('#p-'+k).hidden=k!==n;$('#t-'+k).setAttribute('aria-selected',k===n)});
+  if(n!=='script'){S.script=$('#src').value;build();save()}
+  if(n==='cast')renderCast();if(n==='run'){renderSides();setStatus(running?'Rolling':'Ready',running)}
+  scrollTo(0,0)}
+
+$('#src').value=S.script;build();
+$('#t-script').onclick=()=>{stop();tab('script')};$('#t-cast').onclick=()=>{stop();tab('cast')};$('#t-run').onclick=()=>tab('run');
+$('#goCast').onclick=()=>tab('cast');$('#goRun').onclick=()=>tab('run');
+$('#sample').onclick=()=>{$('#src').value=SAMPLE;S.script=SAMPLE;S.me='MAYA';idx=0;build();save()};
+$('#clear').onclick=()=>{$('#src').value='';$('#src').focus()};
+$('#src').oninput=()=>{S.script=$('#src').value;idx=0;build();save()};
+$('#me').onchange=e=>{S.me=e.target.value;save();renderCast()};
+$('#eng').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.engine=b.dataset.v;S.engineSet=true;save();renderCast()};
+$('#adv').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.adv=b.dataset.v;save();renderCast()};
+$('#narr').onchange=e=>{S.narr=e.target.checked;save()};
+$('#hide').onchange=e=>{S.hide=e.target.checked;save()};
+$('#recOn').onchange=e=>{S.rec=e.target.checked;save()};
+$('#tkSave').onclick=saveTake;
+$('#tkClose').onclick=()=>{$('#take').classList.remove('on');$('#takeVid').pause()};
+$('#tkAgain').onclick=()=>{$('#take').classList.remove('on');$('#takeVid').pause();idx=0;S.mode='tape';renderSides();start()};
+function loadPdfJs(){return new Promise((res,rej)=>{
+  if(window.pdfjsLib)return res(window.pdfjsLib);
+  const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+  s.onload=()=>{window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';res(window.pdfjsLib)};
+  s.onerror=()=>rej(new Error('load'));document.head.appendChild(s)})}
+async function pdfText(buf){
+  const lib=await loadPdfJs(),doc=await lib.getDocument({data:buf}).promise,out=[];
+  for(let p=1;p<=doc.numPages;p++){
+    const tc=await (await doc.getPage(p)).getTextContent(),rows=[];
+    for(const it of tc.items){
+      if(!it.str||!it.str.trim())continue;
+      const y=it.transform[5],x=it.transform[4];
+      let r=rows.find(r=>Math.abs(r.y-y)<3);
+      if(!r){r={y,h:it.height||Math.abs(it.transform[3])||12,items:[]};rows.push(r)}
+      r.items.push({x,w:it.width||0,s:it.str});
+    }
+    rows.sort((a,b)=>b.y-a.y);let prev=null;
+    for(const r of rows){
+      r.items.sort((a,b)=>a.x-b.x);
+      let t='',end=null;for(const i of r.items){t+=(end!==null&&i.x-end>1.5?' ':'')+i.s;end=i.x+i.w}
+      t=t.replace(/\s+/g,' ').trim();
+      if(prev&&prev.y-r.y>r.h*1.6)out.push('');
+      prev=r;
+      if(/^\d+\.?$/.test(t)||/^\(?(MORE|CONTINUED:?)\)?$/i.test(t))continue;
+      out.push(t);
+    }
+    out.push('');
+  }
+  return out.join('\n').replace(/\n{3,}/g,'\n\n').trim();
+}
+$('#pdf').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;e.target.value='';
+  const msg=$('#pdfMsg');msg.textContent='Reading '+f.name+'…';
+  try{
+    const txt=/pdf/i.test(f.type)||/\.pdf$/i.test(f.name)?await pdfText(await f.arrayBuffer()):await f.text();
+    if(!txt.trim())throw new Error('empty');
+    $('#src').value=txt;S.script=txt;idx=0;build();save();
+    msg.textContent=`Imported. Found ${chars.length} characters. Check the text, then tap Find characters.`;
+  }catch(err){msg.textContent=err.message==='empty'?'That PDF has no selectable text (it may be a scan). Try Live Text copy and paste.':'Couldn’t read that file. Try copying the text and pasting it.'}
+};
+$('#rate').oninput=e=>{S.rate=+e.target.value;$('#rateV').textContent=S.rate.toFixed(2)+'×';save()};
+$('#gap').oninput=e=>{S.gap=+e.target.value;$('#gapV').textContent=(S.gap/1000).toFixed(1)+' s';save()};
+$('#mode').onclick=e=>{const b=e.target.closest('button');if(!b)return;stop();S.mode=b.dataset.v;save();renderSides()};
+$('#play').onclick=()=>running?stop():start();
+$('#prev').onclick=()=>{stop();idx=Math.max(0,idx-1);mark(idx);setStatus('Ready',false)};
+$('#next').onclick=()=>{stop();idx=Math.min(lines.length-1,idx+1);mark(idx);setStatus('Ready',false)};
+$('#sides').onclick=e=>{const d=e.target.closest('.ln');if(!d)return;stop();idx=+d.dataset.i;mark(idx);setStatus('Ready',false)};
+$('#done').onclick=advance;$('#tDone').onclick=advance;$('#tStop').onclick=stop;
+$('#cueTx').onclick=()=>{const l=lines[idx];if(l&&S.hide){peek=!peek;$('#cueTx').textContent=peek?l.text:firstWords(l.text)}};
+$('#tTx').onclick=()=>{const l=lines[idx];if(l&&l.who===S.me&&S.hide){peek=!peek;$('#tTx').textContent=peek?l.text:firstWords(l.text)}};
+addEventListener('keydown',e=>{if(e.target.matches('textarea,select,input'))return;
+  if([' ','Enter','ArrowRight','PageDown'].includes(e.key)&&waiting){e.preventDefault();advance()}
+  else if(e.key==='Escape'&&running)stop()});
+
+$('#elSave').onclick=()=>{const k=$('#elKey').value.trim();if(!k)return;EL.key=k;try{localStorage.setItem('sp.elkey',k)}catch(e){}$('#elKey').value='';EL.bufs.clear();EL.mem.clear();elLoad()};
+$('#elDel').onclick=()=>{EL.key='';EL.voices=[];try{localStorage.removeItem('sp.elkey')}catch(e){}elLoad();renderCast()};
+elLoad();
+}
+</script>
+</body>
+</html>
